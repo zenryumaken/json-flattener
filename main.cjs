@@ -96,6 +96,10 @@ function solve(text) {
   const rank = new Int32Array(C);
   const head = new Array(C);
   for (let i = 0; i < C; i++) { rank[ids[i]] = i; head[i] = quoteStr(cols[ids[i]]); }
+  // Resolve every cell's output rank once, so emission never pays the
+  // rank[cellC[i]] double lookup per cell.
+  const cellR = new Int32Array(cellC.length);
+  for (let i = 0; i < cellC.length; i++) cellR[i] = rank[cellC[i]];
   const parts = [head.join(','), '\n'];
 
   if (C === 0) {
@@ -119,7 +123,7 @@ function solve(text) {
   if (uniform) {
     const ord = new Array(C);
     for (let i = 0; i < C; i++) ord[i] = i;
-    ord.sort((a, b) => rank[cellC[a]] - rank[cellC[b]]);
+    ord.sort((a, b) => cellR[a] - cellR[b]);
     for (let r = 0; r < R; r++) {
       const s = starts[r];
       for (let j = 0; j < C; j++) {
@@ -146,7 +150,7 @@ function solve(text) {
     const e = starts[r + 1];
     const k = e - s;
     if (k * 2 >= C) {
-      for (let i = s; i < e; i++) scratch[rank[cellC[i]]] = cellV[i];
+      for (let i = s; i < e; i++) scratch[cellR[i]] = cellV[i];
       for (let c = 0; c < C; c++) {
         if (c > 0) parts.push(',');
         const v = scratch[c];
@@ -159,7 +163,7 @@ function solve(text) {
       token++;
       touched.length = 0;
       for (let i = s; i < e; i++) {
-        const rk = rank[cellC[i]];
+        const rk = cellR[i];
         if (stamp[rk] !== token) { stamp[rk] = token; touched.push(rk); }
         scratch[rk] = cellV[i];
       }
